@@ -15,7 +15,8 @@ import { FrameStats } from '../ar/frame-stats';
 import { Xr8Adapter, toCanvasNormalized } from '../ar/xr8-adapter';
 import type { XR8HitResult } from '../ar/xr8-loader';
 import { Aquarium, type AquariumStats } from '../aquarium/aquarium';
-import { ANCHORED_AREA_ID, PROVISIONAL_ANCHORED_SETTINGS, anchorAlignment, anchoredZone, distanceOpacity, type AnchoredSettings } from '../aquarium/anchored';
+import { ANCHORED_AREA_ID, PROVISIONAL_ANCHORED_SETTINGS, anchorAlignment, anchoredSpawnZone, anchoredZone, distanceOpacity, type AnchoredSettings } from '../aquarium/anchored';
+import { requestMotionPermissions } from '../ar/permissions';
 import { beginBusy } from '../app/busy';
 import { resolveFacility, type ResolvedFacility } from '../app/facility';
 import { CameraBusyError, cameraCoordinator } from '../camera/coordinator';
@@ -151,8 +152,16 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
   };
 
   const start = async () => {
+    // タップ直後（await の前）に動きセンサーの許可を求める。iOS はユーザー操作の直後でないと許可画面を出さない。
+    const motion = requestMotionPermissions();
     setMessage(null);
     const canvas = canvasRef.current!;
+    const motionResult = await motion;
+    addLog('motion-permission', { result: motionResult });
+    if (motionResult === 'denied' || motionResult === 'error') {
+      setMessage('うごきセンサーがつかえないよ。スタッフをよぼう（設定 → アプリ → Safari →「モーションと画面の向きのアクセス」をオンにして、ページを開き直してください）');
+      return;
+    }
     try {
       lease.current = await cameraCoordinator.acquire('ar');
     } catch (e) {
@@ -311,6 +320,8 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
         area: { zones: [anchoredZone(anchoredSettings.current)], portals: [] },
         selected: ctx.session.selected,
         root: sc.buildingRoot,
+        // 開始直後に見える距離へ置く（少数の魚が全部遠くにいて何も見えない状態を避ける）。
+        spawnIn: { zoneId: ANCHORED_AREA_ID, area: anchoredSpawnZone(anchoredSettings.current) },
       });
       addLog('anchored', { epoch, center: c, floorY: al.worldFromBuilding[13], floorFromTap: floorY !== null, settings: anchoredSettings.current, aquarium: aquarium.current.stats() });
     } catch (e) {
@@ -485,6 +496,17 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
       {running && snap.phase === 'recovering' && <div className="ar-banner">まわりをゆっくりうつしてね</div>}
       {running && snap.phase === 'aligning' && childMode && <div className="ar-banner">スタッフといっしょに、はじめのばしょにもどろう</div>}
       {message && <div className="ar-message">{message}</div>}
+      {running && aqStats && aqStats.logicalFish === 0 && (
+        <div className="ar-message">
+          {aqStats.storedArtworks === 0
+            ? 'まだ さかな がいないよ。「さかなをつくる」で とうろくしてね'
+            : `泳がせられる魚がいません（台紙定義がない作品 ${aqStats.missingTemplate} 件）`}
+        </div>
+      )}
+      {running && childMode && aqStats && aqStats.logicalFish > 0 && aqStats.shown === 0 && <div className="ar-banner">まわりを さがしてみよう</div>}
+      {running && !snap.alignment && snap.phase === 'aligning' && areaMode === 'anchored' && (
+        <div className="ar-banner">まわりをゆっくりうつしてね</div>
+      )}
 
       {childMode ? (
         <div className="ar-child">
@@ -564,7 +586,7 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
                   onChange={(e) => setSettings({ visibleDistanceMeters: Number(e.target.value), fadeMeters: Math.min(1.5, Number(e.target.value) / 3) })}
                 />
               </label>
-              <button disabled={!running || !snap.alignment} onClick={() => void anchorAt(null, null)}>
+              <button disabled={!running} onClick={() => void anchorAt(null, null)}>
                 ここを中心に置き直す
               </button>
               <button disabled={!running || !snap.alignment} className={mode === 'floor' ? 'active' : ''} onClick={() => setMode(mode === 'floor' ? 'none' : 'floor')}>
@@ -575,9 +597,12 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
           )}
           <div className="row wrap">
             {!running ? (
-              <button className="primary" onClick={start}>
-                AR をはじめる
-              </button>
+              <>
+                <button className="primary" onClick={start}>
+                  AR をはじめる
+                </button>
+                <span className="muted">このあと、カメラと うごきセンサー の許可を求めます</span>
+              </>
             ) : (
               <button onClick={() => stop('stop')}>停止（カメラ解放）</button>
             )}

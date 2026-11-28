@@ -43,6 +43,8 @@ export class Aquarium {
     root: THREE.Object3D;
     limit?: number;
     sessionSeed?: number;
+    /** 最初の位置を選ぶ範囲（遊泳範囲の内側）。 */
+    spawnIn?: { readonly zoneId: string; readonly area: FacilityZone };
   }): Promise<Aquarium> {
     const { repo, area } = opts;
     if ('status' in area && area.status === 'unconfigured') throw new Error('施設設定が未設定のため魚を館内に置けません');
@@ -59,7 +61,7 @@ export class Aquarium {
     const seed = opts.sessionSeed ?? Math.floor(Math.random() * 2 ** 31);
     const ids = chooseParticipants(visible, selected, opts.limit ?? PROVISIONAL_VISIBLE_FISH_LIMIT, createRng(seed));
     const states = new Map<string, FishSwimState>();
-    for (const id of ids) states.set(id, spawnFish(graph, id, seed));
+    for (const id of ids) states.set(id, spawnFish(graph, id, seed, undefined, opts.spawnIn));
     const renderer = new FishRenderer(opts.root, async (a) => {
       const b = await repo.getBlob(a.texture.sha256);
       if (!b) throw new Error('画像がありません');

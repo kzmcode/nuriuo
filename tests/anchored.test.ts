@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVISIONAL_ANCHORED_SETTINGS as S, anchorAlignment, anchoredZone, distanceOpacity } from '../src/aquarium/anchored';
+import { PROVISIONAL_ANCHORED_SETTINGS as S, anchorAlignment, anchoredSpawnZone, anchoredZone, distanceOpacity } from '../src/aquarium/anchored';
 import { buildSwimGraph, spawnFish, stepFish } from '../src/aquarium/swim';
 import { ArSessionModel } from '../src/ar/session-model';
 import { transformPoint, vec3 } from '../src/math/vec';
@@ -25,6 +25,20 @@ describe('端末基準の簡易モード', () => {
       expect(fish.position.y).toBeGreaterThanOrEqual(S.swimHeight.min - 1e-9);
       expect(fish.position.y).toBeLessThanOrEqual(S.swimHeight.max + 1e-9);
     }
+  });
+
+  it('開始時は表示距離の内側に置き、その後は遊泳範囲全体を泳ぐ', () => {
+    const zone = anchoredZone(S);
+    const graph = buildSwimGraph([zone], []);
+    const spawn = anchoredSpawnZone(S);
+    let maxR = 0;
+    for (let k = 0; k < 50; k++) {
+      const fish = spawnFish(graph, `a${k}`, 3, undefined, { zoneId: zone.id, area: spawn });
+      expect(Math.hypot(fish.position.x, fish.position.z)).toBeLessThanOrEqual(S.visibleDistanceMeters * 0.6 + 1e-9);
+      for (let i = 0; i < 30 * 120; i++) stepFish(graph, fish, 1 / 30);
+      maxR = Math.max(maxR, Math.hypot(fish.position.x, fish.position.z));
+    }
+    expect(maxR).toBeGreaterThan(S.visibleDistanceMeters * 0.6);
   });
 
   it('距離による表示: 近くは不透明、表示距離の手前で薄くなり、遠く・近すぎるものは非表示', () => {

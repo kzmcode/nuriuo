@@ -107,13 +107,23 @@ export interface FishSwimState {
   readonly rng: () => number;
 }
 
-export function spawnFish(graph: SwimGraph, artworkId: string, sessionSeed: number, settings = PROVISIONAL_SWIM_SETTINGS): FishSwimState {
+/**
+ * spawnIn を渡すと、最初の位置だけその範囲（遊泳範囲の内側であること）から選ぶ。
+ * 端末基準モードで、開始直後に魚が見える距離にいるようにするため。以後は遊泳範囲全体を泳ぐ。
+ */
+export function spawnFish(
+  graph: SwimGraph,
+  artworkId: string,
+  sessionSeed: number,
+  settings = PROVISIONAL_SWIM_SETTINGS,
+  spawnIn?: { readonly zoneId: string; readonly area: FacilityZone },
+): FishSwimState {
   const rng = createRng(hashSeed(artworkId) ^ sessionSeed);
   const zoneIds = [...graph.zones.keys()];
   if (zoneIds.length === 0) throw new Error('部屋がありません');
-  const zoneId = zoneIds[Math.floor(rng() * zoneIds.length)]!;
+  const zoneId = spawnIn?.zoneId ?? zoneIds[Math.floor(rng() * zoneIds.length)]!;
   const zone = graph.zones.get(zoneId)!;
-  const p = randomPointInZone(zone, rng);
+  const p = randomPointInZone(spawnIn?.area ?? zone, rng);
   const fish: FishSwimState = {
     artworkId,
     zoneId,

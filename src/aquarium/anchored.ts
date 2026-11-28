@@ -54,6 +54,16 @@ export function anchoredZone(s: AnchoredSettings, sides = 24): FacilityZone {
 }
 
 /**
+ * 開始直後に見える距離へ魚を置くための範囲（表示距離の6割以内）。遊泳範囲の内側に収める。
+ * 中心ちょうどは端末の位置なので、randomPointInZone の壁からの余白で極端に近い点が出にくい形にはせず、
+ * 近すぎる魚は distanceOpacity の nearHide で隠れる。
+ */
+export function anchoredSpawnZone(s: AnchoredSettings): FacilityZone {
+  const r = Math.max(1, Math.min(s.radiusMeters, s.visibleDistanceMeters * 0.6));
+  return anchoredZone({ ...s, radiusMeters: r });
+}
+
+/**
  * 開始時の端末位置からアンカー変換（アンカー座標 → エンジン座標）を作る。平行移動だけで、尺度は absolute の 1。
  * floorWorldY が与えられれば（床タップ）それを床にし、なければ端末の高さから想定値を引く。
  */
