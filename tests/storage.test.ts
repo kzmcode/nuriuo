@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { openDatabase, StorageQuotaError, txDone } from '../src/storage/db';
+import { openDatabase, STORES, StorageQuotaError, req, txDone } from '../src/storage/db';
 import { ArtworkIdConflictError, EditingLockedError, Repository, TemplateDefinitionConflictError } from '../src/storage/repository';
 import { draft, freshRepo, seqUuid, UNCONFIGURED } from './helpers';
 
@@ -21,6 +21,29 @@ describe('作品の登録と継続保存', () => {
     expect(list[0]!.artwork).toMatchObject({ artworkId: 'a1', displayNumber: 1, templateId: 'DEV', templateVersion: '0.0-dev' });
     const blob = await repo2.getBlob(list[0]!.artwork.texture.sha256);
     expect(blob?.blob.size).toBe(list[0]!.artwork.texture.byteLength);
+  });
+
+  it('画像は Blob ではなく ArrayBuffer で DB に書き（iOS Safari 対策）、読むと同じバイト列の Blob に戻る', async () => {
+    const { repo, db } = await freshRepo();
+    const d = await draft('buf');
+    await repo.saveArtwork(d);
+    const tx = db.transaction([STORES.blobs], 'readonly');
+    const row = (await req(tx.objectStore(STORES.blobs).get(d.texture.sha256))) as Record<string, unknown>;
+    expect(row.blob).toBeUndefined();
+    expect(row.bytes).toBeInstanceOf(ArrayBuffer);
+    const back = await repo.getBlob(d.texture.sha256);
+    expect(back?.blob.type).toBe('image/png');
+    expect(new Uint8Array(await back!.blob.arrayBuffer())).toEqual(new Uint8Array(await d.texture.blob.arrayBuffer()));
+  });
+
+  it('以前の版で Blob のまま書いた画像も読める（アプリ更新で作品を失わない）', async () => {
+    const { repo, db } = await freshRepo();
+    const img = (await draft('old')).texture;
+    const tx = db.transaction([STORES.blobs], 'readwrite');
+    tx.objectStore(STORES.blobs).put(img);
+    await txDone(tx);
+    const back = await repo.getBlob(img.sha256);
+    expect(back?.blob.size).toBe(img.byteLength);
   });
 
   it('同じ登録要求の再試行（連打）で作品が増えず、IDも番号も変わらない', async () => {

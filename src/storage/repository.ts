@@ -18,6 +18,30 @@ export interface StoredBlob extends ImageReference {
   readonly blob: Blob;
 }
 
+/**
+ * IndexedDB に実際に書く形。画像は Blob ではなく ArrayBuffer で持つ。
+ * iOS Safari（特にホーム画面のPWA）では Blob の保存が「Error preparing Blob/File data to be stored in object store」等で
+ * 失敗することがあるため。読み出し時に Blob へ戻す（getBlob）。以前の版で Blob のまま書いた行もそのまま読める。
+ */
+export interface BlobRow extends ImageReference {
+  readonly bytes?: ArrayBuffer;
+  readonly blob?: Blob;
+}
+
+/** トランザクションの外で呼ぶ（中で await すると自動確定してしまう）。 */
+export async function toBlobRow(b: ImageReference & { readonly blob: Blob }): Promise<BlobRow> {
+  const { blob, ...ref } = b;
+  return { ...ref, bytes: await blob.arrayBuffer() };
+}
+
+function fromBlobRow(row: BlobRow | undefined): StoredBlob | undefined {
+  if (!row) return undefined;
+  if (row.blob) return row as StoredBlob;
+  const { bytes, ...ref } = row;
+  if (!bytes) return undefined;
+  return { ...ref, blob: new Blob([bytes], { type: ref.mimeType }) };
+}
+
 export interface StoredTemplateVersion {
   readonly templateId: string;
   readonly templateVersion: string;
@@ -153,7 +177,8 @@ export class Repository {
 
   async saveArtwork(draft: ArtworkDraft): Promise<SaveResult> {
     this.assertEditable();
-    // 重い処理（画像生成・hash）は呼び出し前に済ませておく。ここでは短いトランザクションのみ。
+    // 重い処理（画像生成・hash・バイト列化）はトランザクションの前に済ませる。ここでは短いトランザクションのみ。
+    const rows = await Promise.all([draft.texture, draft.thumbnail].map(toBlobRow));
     return runTx(
       this.db,
       [STORES.meta, STORES.datasets, STORES.artworks, STORES.blobs, STORES.templateVersions],
@@ -193,9 +218,9 @@ export class Repository {
         }
 
         const blobStore = tx.objectStore(STORES.blobs);
-        for (const b of [draft.texture, draft.thumbnail]) {
-          const has = await req(blobStore.getKey(b.sha256));
-          if (has === undefined) blobStore.put(b);
+        for (const row of rows) {
+          const has = await req(blobStore.getKey(row.sha256));
+          if (has === undefined) blobStore.put(row);
         }
 
         const artwork: ArtworkRecord = {
@@ -263,7 +288,7 @@ export class Repository {
   }
 
   async getBlob(sha256: string): Promise<StoredBlob | undefined> {
-    return runTx(this.db, [STORES.blobs], 'readonly', (tx) => req(tx.objectStore(STORES.blobs).get(sha256)) as Promise<StoredBlob | undefined>);
+    return runTx(this.db, [STORES.blobs], 'readonly', async (tx) => fromBlobRow((await req(tx.objectStore(STORES.blobs).get(sha256))) as BlobRow | undefined));
   }
 
   async getTemplateVersion(id: string, ver: string): Promise<StoredTemplateVersion | undefined> {

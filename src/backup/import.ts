@@ -12,7 +12,7 @@ import type { ArtworkRecord, BackupArtworkDocumentV1, BackupManifestV1, ImageRef
 import type { FacilityConfig } from '../../contracts/facility';
 import { validateFacility } from '../facility/validate';
 import { STORES, req, runTx } from '../storage/db';
-import type { Repository, StoredDataset, StoredFacilityConfig, StoredTemplateVersion } from '../storage/repository';
+import type { BlobRow, Repository, StoredDataset, StoredFacilityConfig, StoredTemplateVersion } from '../storage/repository';
 import { sha256Hex } from '../storage/hash';
 import {
   BackupValidationError,
@@ -505,14 +505,15 @@ export async function applyRestore(
     };
     for (let i = 0; i < toAdd.length; i++) {
       const { record, source } = toAdd[i]!;
-      const blobs: (ImageReference & { blob: Blob })[] = [];
+      const blobs: BlobRow[] = [];
       for (const ref of [record.texture, record.thumbnail]) {
         if (await repo.getBlob(ref.sha256)) continue;
         const entry = (await entriesOf(source)).get(imagePath(ref));
         if (!entry) throw new Error(`画像が見つかりません: ${imagePath(ref)}`);
         const bytes = await entry.getData(new Uint8ArrayWriter());
         if ((await sha256Hex(bytes)) !== ref.sha256) throw new Error(`画像の内容が検査時と違います: ${imagePath(ref)}`);
-        blobs.push({ ...ref, blob: new Blob([bytes as BlobPart], { type: ref.mimeType }) });
+        // 保存形式は登録時と同じ ArrayBuffer（repository.ts BlobRow）。
+        blobs.push({ ...ref, bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer });
       }
       await runTx(db, [STORES.blobs, STORES.artworks, STORES.jobs], 'readwrite', (tx) => {
         for (const b of blobs) tx.objectStore(STORES.blobs).put(b);
