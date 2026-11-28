@@ -56,22 +56,48 @@ export async function openCaptureCamera(video: HTMLVideoElement): Promise<Captur
   };
 }
 
-function toRGBA(source: CanvasImageSource, w: number, h: number): RGBAImage {
+function toRGBA(source: CanvasImageSource, w: number, h: number, crop: CropRect = { x: 0, y: 0, width: w, height: h }): RGBAImage {
+  w = crop.width;
+  h = crop.height;
   const s = Math.min(1, WORKING_PHOTO_LONG_EDGE / Math.max(w, h));
   const cw = Math.round(w * s), ch = Math.round(h * s);
   const c = document.createElement('canvas');
   c.width = cw;
   c.height = ch;
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(source, 0, 0, cw, ch);
+  ctx.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, cw, ch);
   const d = ctx.getImageData(0, 0, cw, ch);
   return { width: cw, height: ch, data: d.data };
 }
 
-/** 動画の現在フレームを静止画にする（実際の映像寸法を使う）。 */
+export interface CropRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 撮影枠の縦横比（A4横）。画面の撮影枠と、静止画として切り出す範囲を同じにする。 */
+export const CAPTURE_ASPECT = 297 / 210;
+
+/**
+ * 映像の中央から、縦横比 aspect（幅/高さ）の最大の範囲を切り出す矩形。
+ * 画面は object-fit: cover で同じ縦横比の枠に表示するので、見えている範囲と一致する。
+ */
+export function centerCropRect(w: number, h: number, aspect: number): CropRect {
+  if (w / h > aspect) {
+    const cw = Math.round(h * aspect);
+    return { x: Math.round((w - cw) / 2), y: 0, width: cw, height: h };
+  }
+  const ch = Math.round(w / aspect);
+  return { x: 0, y: Math.round((h - ch) / 2), width: w, height: ch };
+}
+
+/** 動画の現在フレームのうち、画面の撮影枠に見えている中央部分だけを静止画にする（実際の映像寸法を使う）。 */
 export function grabFrame(video: HTMLVideoElement): RGBAImage {
   if (!video.videoWidth) throw new Error('カメラ映像がまだありません');
-  return toRGBA(video, video.videoWidth, video.videoHeight);
+  const crop = centerCropRect(video.videoWidth, video.videoHeight, CAPTURE_ASPECT);
+  return toRGBA(video, video.videoWidth, video.videoHeight, crop);
 }
 
 /** 写真ファイルから読む。EXIF の向きはデコーダーに適用させ、以後は一つの向きで扱う。 */

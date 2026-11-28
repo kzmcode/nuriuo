@@ -106,3 +106,21 @@ describe('四点補正と輪郭マスク', () => {
     expect(templateChoices(true).some((c) => c.kind === 'registrable' && c.template.templateId === 'DEV-OVAL')).toBe(true);
   });
 });
+
+describe('撮影枠の中央切り出し（A4横）', () => {
+  it('縦長の映像は上下を切り、幅いっぱいで A4横 の比率になる', async () => {
+    const { centerCropRect, CAPTURE_ASPECT } = await import('../src/capture/browser');
+    const r = centerCropRect(2160, 3840, CAPTURE_ASPECT);
+    expect(r.width).toBe(2160);
+    expect(r.height).toBe(Math.round(2160 / CAPTURE_ASPECT));
+    expect(r.y).toBe(Math.round((3840 - r.height) / 2));
+    expect(r.x).toBe(0);
+  });
+  it('横長すぎる映像は左右を切る', async () => {
+    const { centerCropRect, CAPTURE_ASPECT } = await import('../src/capture/browser');
+    const r = centerCropRect(3840, 2160, CAPTURE_ASPECT);
+    expect(r.height).toBe(2160);
+    expect(r.width).toBe(Math.round(2160 * CAPTURE_ASPECT));
+    expect(r.x * 2 + r.width).toBeCloseTo(3840, -1);
+  });
+});

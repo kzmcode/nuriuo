@@ -95,15 +95,3 @@ export const fmtBytes = (n: number | null | undefined) =>
 
 export const fmtDate = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ja-JP') : '—');
 
-/** 端末が縦向きか（横向き前提の撮影画面で、横にするよう促すために使う）。 */
-export function usePortrait(): boolean {
-  const q = '(orientation: portrait)';
-  const [portrait, setPortrait] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = () => setPortrait(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return portrait;
-}

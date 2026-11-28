@@ -63,29 +63,16 @@ input, select { font: inherit; font-size: 1rem; padding: .4rem; border-radius: 8
 .template-img { background-repeat: no-repeat; border-radius: 8px; }
 .dev-oval { width: 220px; height: 146px; background: radial-gradient(ellipse 38% 42% at 42% 50%, #fff 96%, #000 97%, #000 99%, transparent 100%), #f3e5f5; }
 
-.video-wrap { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; max-height: 62vh; }
-.video-wrap video { width: 100%; height: 100%; object-fit: contain; }
+/* 撮影枠は A4横の比率。縦長の映像は中央だけを拡大して表示し（cover）、同じ範囲を静止画に切り出す（grabFrame）。 */
+.video-wrap { position: relative; background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 297 / 210; max-height: 62vh; margin: 0 auto; }
+.video-wrap video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .video-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
 .big-shoot { font-size: 1.3rem; min-height: 64px; }
 .quad-wrap { width: 100%; height: 62vh; display: flex; justify-content: center; align-items: center; }
-/* 紙（A4横）を合わせる目安の枠。カメラ映像の中央に置く目安で、補正には使わない。 */
-.paper-guide { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 82%; max-width: 92%; aspect-ratio: 297 / 210; border: 3px dashed rgba(255, 255, 255, .85); border-radius: 6px; pointer-events: none; }
-.rotate-hint { position: absolute; inset: auto 0 0 0; padding: .6rem; background: rgba(255, 214, 0, .95); color: #000; font-weight: bold; font-size: 1.2rem; text-align: center; }
+/* 紙を合わせる目安の枠（撮影枠のすぐ内側）。補正は角合わせで行う。 */
+.paper-guide { position: absolute; inset: 4%; border: 3px dashed rgba(255, 255, 255, .85); border-radius: 6px; pointer-events: none; }
 
-/* 撮影・角合わせは スマホを横にして使う前提。横向きでは写真を左いっぱい、説明とボタンを右の列に置く。 */
-@media (orientation: landscape) {
-  .screen.capture { height: 100dvh; min-height: 0; overflow: hidden; }
-  .screen.capture .bar { padding: .2rem 1rem; }
-  .screen.capture .bar h1 { font-size: 1rem; }
-  .screen.capture .bar .back { min-height: 36px; }
-  .screen.capture main { flex: 1; min-height: 0; padding: .4rem .6rem; max-width: none; display: flex; flex-direction: column; }
-  .screen.capture .dev-note { display: none; }
-  .camera-step, .quad-step { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr clamp(170px, 28%, 300px); grid-template-rows: auto auto auto 1fr; column-gap: .6rem; align-content: start; overflow-y: auto; }
-  .camera-step > *, .quad-step > * { grid-column: 2; margin: 0 0 .4rem; }
-  .camera-step > .video-wrap, .quad-step > .quad-wrap { grid-column: 1; grid-row: 1 / -1; height: 100%; max-height: none; aspect-ratio: auto; margin: 0; }
-  .camera-step > .row, .quad-step > .row { flex-direction: column; align-items: stretch; }
-  .camera-step p, .quad-step p { font-size: .95rem; }
-}
+
 .quad-stage { position: relative; touch-action: none; user-select: none; }
 .quad-stage canvas { display: block; }
 .quad-overlay { position: absolute; inset: 0; pointer-events: none; }

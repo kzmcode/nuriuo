@@ -8,7 +8,7 @@ import type { RGBAImage } from '../capture/image-ops';
 import { StorageQuotaError } from '../storage/db';
 import { type RegistrableTemplate, definitionJson, definitionSha256 } from '../templates/templates';
 import type { AppCtx } from './App';
-import { ImageView, Screen, usePortrait } from './common';
+import { ImageView, Screen } from './common';
 
 type Step =
   | { s: 'camera' }
@@ -91,9 +91,7 @@ export function CaptureFlow({ ctx, template }: { ctx: AppCtx; template: Registra
   };
 
   return (
-    <Screen title={step.s === 'done' ? 'とうろくできたよ' : `${template.displayName}をとる`} onBack={step.s === 'done' ? undefined : leave} tone={template.readiness === 'dev-synthetic' ? 'dev' : undefined}
-      className={step.s === 'camera' || step.s === 'quad' ? 'capture' : undefined}
-    >
+    <Screen title={step.s === 'done' ? 'とうろくできたよ' : `${template.displayName}をとる`} onBack={step.s === 'done' ? undefined : leave} tone={template.readiness === 'dev-synthetic' ? 'dev' : undefined}>
       {template.readiness === 'dev-synthetic' && <p className="dev-note">開発用の合成台紙です。児童館で配る台紙ではありません。</p>}
       {step.s === 'camera' && <CameraStep onPhoto={toQuad} guide={template.guideDescription} />}
       {step.s === 'quad' && (
@@ -168,7 +166,6 @@ function CameraStep({ onPhoto, guide }: { onPhoto: (p: RGBAImage) => void; guide
   const cam = useRef<CaptureCamera | null>(null);
   const [state, setState] = useState<'idle' | 'starting' | 'live' | 'error'>('idle');
   const [err, setErr] = useState<string | null>(null);
-  const portrait = usePortrait();
 
   useEffect(() => {
     return () => {
@@ -228,13 +225,12 @@ function CameraStep({ onPhoto, guide }: { onPhoto: (p: RGBAImage) => void; guide
   return (
     <div className="camera-step">
       <p>
-        スマホを よこにして、紙ぜんぶが わくに入るように撮ってね。<span className="muted">（合わせる場所: {guide}）</span>
+        紙ぜんぶが 点線のわくに入るように撮ってね。<span className="muted">（合わせる場所: {guide}）</span>
       </p>
       <div className="video-wrap">
         <video ref={video} playsInline muted />
         {state === 'live' && <div className="paper-guide" aria-hidden />}
         {state !== 'live' && <div className="video-placeholder">{state === 'starting' ? 'カメラをじゅんびちゅう…' : 'カメラはまだ使っていません'}</div>}
-        {portrait && <div className="rotate-hint">📱→ スマホを よこに してね</div>}
       </div>
       {err && <p className="error">{err}</p>}
       <div className="row">
