@@ -43,9 +43,9 @@ export function ImageView({ image, className, maxWidth }: { image: RGBAImage; cl
   return <canvas ref={ref} className={className} style={{ maxWidth: maxWidth ?? '100%', height: 'auto' }} />;
 }
 
-export function Screen({ title, onBack, children, tone }: { title: string; onBack?: () => void; children: ReactNode; tone?: 'staff' | 'dev' }) {
+export function Screen({ title, onBack, children, tone, className }: { title: string; onBack?: () => void; children: ReactNode; tone?: 'staff' | 'dev'; className?: string }) {
   return (
-    <div className={`screen ${tone ?? ''}`}>
+    <div className={`screen ${tone ?? ''} ${className ?? ''}`}>
       <header className="bar">
         {onBack ? (
           <button className="back" onClick={onBack} aria-label="もどる">
@@ -94,3 +94,16 @@ export const fmtBytes = (n: number | null | undefined) =>
   n == null ? '不明' : n < 1024 ** 2 ? `${(n / 1024).toFixed(1)} KB` : n < 1024 ** 3 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${(n / 1024 ** 3).toFixed(2)} GB`;
 
 export const fmtDate = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ja-JP') : '—');
+
+/** 端末が縦向きか（横向き前提の撮影画面で、横にするよう促すために使う）。 */
+export function usePortrait(): boolean {
+  const q = '(orientation: portrait)';
+  const [portrait, setPortrait] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setPortrait(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return portrait;
+}
