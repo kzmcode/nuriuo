@@ -74,7 +74,8 @@ input, select { font: inherit; font-size: 1rem; padding: .4rem; border-radius: 8
 .quad-overlay polygon { fill: rgba(1, 186, 239, .15); stroke-width: 3; }
 .quad-overlay polygon.good { stroke: #00e676; }
 .quad-overlay polygon.bad { stroke: #ff1744; }
-.handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 214, 0, .9); border: 3px solid #000; display: grid; place-items: center; font-weight: bold; touch-action: none; }
+.handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 214, 0, .9); border: 3px solid #000; display: grid; place-items: center; font-weight: bold; touch-action: none; cursor: grab; z-index: 1; }
+.handle.selected { background: #00e5ff; }
 .fish-preview { background: #bde9f7; border-radius: 16px; padding: 1rem; display: flex; justify-content: center; }
 .checker { background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 20px 20px; padding: .5rem; }
 .done .number { font-size: 2rem; text-align: center; color: var(--sea); }

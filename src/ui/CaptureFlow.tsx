@@ -282,15 +282,24 @@ function QuadEditor({
     return () => window.removeEventListener('resize', fit);
   }, [photo]);
 
-  // 表示上の点 → 実画素座標（表示サイズと実画像サイズは別）
-  const move = (e: RPointerEvent) => {
-    if (drag.current === null) return;
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const x = Math.min(photo.width, Math.max(0, (e.clientX - r.left) / scale));
-    const y = Math.min(photo.height, Math.max(0, (e.clientY - r.top) / scale));
+  const stage = useRef<HTMLDivElement>(null);
+  /** 選択中の角（番号をタップで選び、写真をタップしてそこへ移す操作にも使う）。 */
+  const [selected, setSelected] = useState<number | null>(null);
+
+  // 表示上の点 → 実画素座標（表示サイズと実画像サイズは別）。基準は常に写真の表示領域。
+  const place = (index: number, clientX: number, clientY: number) => {
+    const r = stage.current?.getBoundingClientRect();
+    if (!r) return;
+    const x = Math.min(photo.width, Math.max(0, (clientX - r.left) / scale));
+    const y = Math.min(photo.height, Math.max(0, (clientY - r.top) / scale));
     const q = [...quad] as [Quad[0], Quad[1], Quad[2], Quad[3]];
-    q[drag.current] = { x, y };
+    q[index] = { x, y };
     onChange(q);
+  };
+  const endDrag = (e: RPointerEvent) => {
+    drag.current = null;
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
   };
   const problem = checkQuad(quad);
   const pts = quad.map((p) => `${p.x * scale},${p.y * scale}`).join(' ');
@@ -301,11 +310,13 @@ function QuadEditor({
       </p>
       <div ref={wrap} className="quad-wrap">
         <div
+          ref={stage}
           className="quad-stage"
           style={{ width: photo.width * scale, height: photo.height * scale }}
-          onPointerMove={move}
-          onPointerUp={() => (drag.current = null)}
-          onPointerLeave={() => (drag.current = null)}
+          // 番号を選んでから写真をタップすると、その角をタップした位置へ移す
+          onClick={(e) => {
+            if (selected !== null) place(selected, e.clientX, e.clientY);
+          }}
         >
           <ImageView image={photo} maxWidth={photo.width * scale} />
           <svg className="quad-overlay" width={photo.width * scale} height={photo.height * scale}>
@@ -314,12 +325,21 @@ function QuadEditor({
           {quad.map((p, i) => (
             <div
               key={i}
-              className="handle"
+              className={`handle${selected === i ? ' selected' : ''}`}
               style={{ left: p.x * scale, top: p.y * scale }}
+              // 指・マウスはハンドル自身が捕まえる（親で捕まえると境界イベントでドラッグが切れることがある）
               onPointerDown={(e) => {
-                (e.currentTarget.parentElement as HTMLElement).setPointerCapture(e.pointerId);
+                e.preventDefault();
+                e.currentTarget.setPointerCapture(e.pointerId);
                 drag.current = i;
+                setSelected(i);
               }}
+              onPointerMove={(e) => {
+                if (drag.current === i) place(i, e.clientX, e.clientY);
+              }}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onClick={(e) => e.stopPropagation()}
               title={LABELS[i]}
             >
               {i + 1}
@@ -327,6 +347,7 @@ function QuadEditor({
           ))}
         </div>
       </div>
+      <p className="muted">番号をひっぱるか、番号をタップしてから写真のかどをタップしてね。</p>
       {(message || problem) && <p className="error">{message ?? QUAD_PROBLEM_TEXT[problem!]}</p>}
       <div className="row">
         <button onClick={onRetake}>とりなおす</button>
