@@ -1,0 +1,41 @@
+# Build / dependencies / local environment
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Local child artwork, backup data and measured private configuration
+data/
+backups/
+private/
+local-config/
+*.backup.zip
+*.nuriuo.zip
+
+# Facility reference and Word copy contain the original floorplan.
+# Keep locally unless publication is separately intended.
+assets/reference/floorplan.png
+docs/requirements_v1.0.docx
+
+# SDK binaries are not part of this handoff. Review acquired package terms.
+vendor-private/
+
+# Not published (D12 / O21): printable template PDF stays local. Claude Code local state.
+assets/templates/fish_templates_v0.1.pdf
+.claude/
+
+# Handoff / planning material kept locally, not published
+CLAUDE.md
+START_HERE_PROMPT.md
+CHECKSUMS.sha256
+docs/
+verification/
+assets/reference/
+assets/branding/

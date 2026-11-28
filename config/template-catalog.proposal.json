@@ -1,0 +1,104 @@
+{
+  "$schema": "../schemas/template-catalog.schema.json",
+  "schemaVersion": 1,
+  "catalogVersion": "0.1",
+  "pathBase": "repository-root",
+  "coordinateOrigin": "top-left",
+  "sourceSheet": {
+    "path": "assets/templates/proposal_sheet.png",
+    "width": 1536,
+    "height": 1024
+  },
+  "printablePdf": {
+    "path": "assets/templates/fish_templates_v0.1.pdf",
+    "pageCount": 4,
+    "paper": "A4",
+    "orientation": "landscape"
+  },
+  "templates": [
+    {
+      "templateId": "F01",
+      "templateVersion": "0.1",
+      "displayName": "まるいさかな",
+      "readiness": "proposal",
+      "sourceCrop": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 512
+      },
+      "printablePage": 1,
+      "autoCaptureReady": false,
+      "canonicalSize": null,
+      "guidePoints": null,
+      "fishRegion": null,
+      "normalizedImage": null,
+      "mask": null,
+      "mesh": null,
+      "rig": null
+    },
+    {
+      "templateId": "F02",
+      "templateVersion": "0.1",
+      "displayName": "しましまさかな",
+      "readiness": "proposal",
+      "sourceCrop": {
+        "x": 768,
+        "y": 0,
+        "width": 768,
+        "height": 512
+      },
+      "printablePage": 2,
+      "autoCaptureReady": false,
+      "canonicalSize": null,
+      "guidePoints": null,
+      "fishRegion": null,
+      "normalizedImage": null,
+      "mask": null,
+      "mesh": null,
+      "rig": null
+    },
+    {
+      "templateId": "F03",
+      "templateVersion": "0.1",
+      "displayName": "ふぐ",
+      "readiness": "proposal",
+      "sourceCrop": {
+        "x": 0,
+        "y": 512,
+        "width": 768,
+        "height": 512
+      },
+      "printablePage": 3,
+      "autoCaptureReady": false,
+      "canonicalSize": null,
+      "guidePoints": null,
+      "fishRegion": null,
+      "normalizedImage": null,
+      "mask": null,
+      "mesh": null,
+      "rig": null
+    },
+    {
+      "templateId": "F04",
+      "templateVersion": "0.1",
+      "displayName": "サメ",
+      "readiness": "proposal",
+      "sourceCrop": {
+        "x": 768,
+        "y": 512,
+        "width": 768,
+        "height": 512
+      },
+      "printablePage": 4,
+      "autoCaptureReady": false,
+      "canonicalSize": null,
+      "guidePoints": null,
+      "fishRegion": null,
+      "normalizedImage": null,
+      "mask": null,
+      "mesh": null,
+      "rig": null
+    }
+  ]
+}

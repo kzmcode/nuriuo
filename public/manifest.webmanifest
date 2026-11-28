@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "ぬりうお",
+  "short_name": "ぬりうお",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b4f6c",
+  "theme_color": "#0b4f6c",
+  "icons": []
+}

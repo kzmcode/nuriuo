@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nuriuo:schema:facility:v1",
+  "title": "ぬりうお 館内設定 v1",
+  "description": "未実測の実施設と架空デモを分離する構造スキーマ。参照IDや幾何学的整合性には追加の意味検証が必要。measuredは寸法入力済みの意味で、ARの実機合格ではない。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema", "schemaVersion", "facilityId", "revision", "displayName",
+    "purpose", "status", "coordinateSystem", "referencePlan", "measurement",
+    "zones", "portals", "landmarks", "alignment", "notes"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "const": 1 },
+    "facilityId": { "$ref": "#/$defs/id" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "displayName": { "type": "string", "minLength": 1 },
+    "purpose": { "enum": ["real-facility", "synthetic-demo"] },
+    "status": { "enum": ["unconfigured", "demo", "measured"] },
+    "coordinateSystem": { "$ref": "#/$defs/coordinateSystem" },
+    "referencePlan": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/referencePlan" }
+      ]
+    },
+    "measurement": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/measurement" }
+      ]
+    },
+    "zones": { "type": "array", "items": { "$ref": "#/$defs/zone" } },
+    "portals": { "type": "array", "items": { "$ref": "#/$defs/portal" } },
+    "landmarks": { "type": "array", "items": { "$ref": "#/$defs/landmark" } },
+    "alignment": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/alignment" }
+      ]
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "unconfigured" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "purpose": { "const": "real-facility" },
+          "measurement": { "type": "null" },
+          "zones": { "maxItems": 0 },
+          "portals": { "maxItems": 0 },
+          "landmarks": { "maxItems": 0 },
+          "alignment": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "demo" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "purpose": { "const": "synthetic-demo" },
+          "referencePlan": { "type": "null" },
+          "measurement": { "type": "null" },
+          "zones": { "minItems": 1 },
+          "landmarks": {
+            "minItems": 2,
+            "items": { "properties": { "kind": { "const": "synthetic" } } }
+          },
+          "alignment": {
+            "allOf": [
+              { "$ref": "#/$defs/alignment" },
+              { "properties": { "distanceSource": { "const": "synthetic" } } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "measured" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "purpose": { "const": "real-facility" },
+          "measurement": { "$ref": "#/$defs/measurement" },
+          "zones": { "minItems": 1 },
+          "landmarks": {
+            "minItems": 2,
+            "items": { "properties": { "kind": { "const": "existing-floor-feature" } } }
+          },
+          "alignment": {
+            "allOf": [
+              { "$ref": "#/$defs/alignment" },
+              { "properties": { "distanceSource": { "const": "measured" } } }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "pointXZ": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": { "x": { "type": "number" }, "z": { "type": "number" } }
+    },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "coordinateSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["units", "handedness", "up", "planRight", "planDown"],
+      "properties": {
+        "units": { "const": "m" },
+        "handedness": { "const": "right" },
+        "up": { "const": "+Y" },
+        "planRight": { "const": "+X" },
+        "planDown": { "const": "+Z" }
+      }
+    },
+    "referencePlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "usage", "measurementsProvided", "note"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "usage": { "const": "reference-only" },
+        "measurementsProvided": { "const": false },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recordedAt", "method", "notes"],
+      "properties": {
+        "recordedAt": { "type": "string", "format": "date-time" },
+        "method": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "polygonXZ", "floorY", "swimHeightAboveFloor"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1 },
+        "polygonXZ": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/pointXZ" },
+          "description": "最後から最初へ暗黙に閉じる。自己交差と面積は追加検証。"
+        },
+        "floorY": { "type": "number" },
+        "swimHeightAboveFloor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "description": "min < maxを追加検証。床高に加算して館内Yを求める。"
+        }
+      }
+    },
+    "portal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "zoneIds", "startXZ", "endXZ", "passageY"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1 },
+        "zoneIds": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "startXZ": { "$ref": "#/$defs/pointXZ" },
+        "endXZ": { "$ref": "#/$defs/pointXZ" },
+        "passageY": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": { "min": { "type": "number" }, "max": { "type": "number" } },
+          "description": "館内絶対Y。min < maxを追加検証。"
+        }
+      }
+    },
+    "landmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "zoneId", "kind", "position", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "type": "string", "minLength": 1 },
+        "zoneId": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["existing-floor-feature", "synthetic"] },
+        "position": { "$ref": "#/$defs/position" },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+    "alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "primaryLandmarkIds", "checkLandmarkIds", "baselineDistanceMeters", "distanceSource"],
+      "properties": {
+        "mode": { "const": "two-floor-landmarks-plus-gravity" },
+        "primaryLandmarkIds": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "checkLandmarkIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "baselineDistanceMeters": { "type": "number", "exclusiveMinimum": 0 },
+        "distanceSource": { "enum": ["measured", "synthetic"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nuriuo:schema:app-config:1",
+  "title": "Nuriuo proposed application configuration",
+  "description": "Design example only. Numeric performance targets require real-device validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["formatVersion", "status", "appId", "displayName", "locale", "facilityConfigPath", "templateCatalogPath", "demoMode", "ar", "features", "storage", "planning", "performanceProposals", "network", "deployment"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "formatVersion": {"const": 1},
+    "status": {"const": "proposal"},
+    "appId": {"const": "nuriuo"},
+    "displayName": {"const": "ぬりうお"},
+    "locale": {"const": "ja-JP"},
+    "facilityConfigPath": {"type": "string", "minLength": 1},
+    "templateCatalogPath": {"type": "string", "minLength": 1},
+    "demoMode": {"type": "boolean"},
+    "ar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidatePackage", "worldTrackingRequired", "alignmentRequired", "followCameraFallback", "installedBuildingMarkers"],
+      "properties": {
+        "candidatePackage": {"const": "@8thwall/engine-binary"},
+        "worldTrackingRequired": {"const": true},
+        "alignmentRequired": {"const": true},
+        "followCameraFallback": {"const": false},
+        "installedBuildingMarkers": {"const": false}
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewing", "exploration", "fishInteraction", "multiDeviceSync", "remoteImageUpload"],
+      "properties": {
+        "viewing": {"const": true},
+        "exploration": {"const": true},
+        "fishInteraction": {"const": false},
+        "multiDeviceSync": {"const": false},
+        "remoteImageUpload": {"const": false}
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "dbName", "schemaVersion", "requestPersistenceWhenAvailable", "automaticArtworkDeletion", "backupFormatVersion"],
+      "properties": {
+        "backend": {"const": "indexeddb"},
+        "dbName": {"const": "nuriuo"},
+        "schemaVersion": {"type": "integer", "minimum": 1},
+        "requestPersistenceWhenAvailable": {"const": true},
+        "automaticArtworkDeletion": {"const": false},
+        "backupFormatVersion": {"const": 1}
+      }
+    },
+    "planning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expectedMonthlyRegistrations", "proposedLoadTestArtworkCount", "artworkRetentionLimit"],
+      "properties": {
+        "expectedMonthlyRegistrations": {"const": 20},
+        "proposedLoadTestArtworkCount": {"type": "integer", "minimum": 1},
+        "artworkRetentionLimit": {"type": "null"}
+      }
+    },
+    "performanceProposals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetFps", "initialVisibleFishLimit", "textureLongEdgePx", "thumbnailLongEdgePx"],
+      "properties": {
+        "targetFps": {"type": "integer", "minimum": 1},
+        "initialVisibleFishLimit": {"type": "integer", "minimum": 1},
+        "textureLongEdgePx": {"type": "integer", "minimum": 1},
+        "thumbnailLongEdgePx": {"type": "integer", "minimum": 1}
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["facilityWifiAvailable", "offlineColdStartRequired"],
+      "properties": {
+        "facilityWifiAvailable": {"const": true},
+        "offlineColdStartRequired": {"type": ["boolean", "null"]}
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "basePath"],
+      "properties": {
+        "provider": {"const": "unselected"},
+        "basePath": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

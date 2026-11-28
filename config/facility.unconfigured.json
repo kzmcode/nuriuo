@@ -1,0 +1,33 @@
+{
+  "$schema": "../schemas/facility.schema.json",
+  "schemaVersion": 1,
+  "facilityId": "nuriuo-real-facility",
+  "revision": 1,
+  "displayName": "ぬりうおの館内設定（実測前）",
+  "purpose": "real-facility",
+  "status": "unconfigured",
+  "coordinateSystem": {
+    "units": "m",
+    "handedness": "right",
+    "up": "+Y",
+    "planRight": "+X",
+    "planDown": "+Z"
+  },
+  "referencePlan": {
+    "path": "../assets/reference/floorplan.png",
+    "usage": "reference-only",
+    "measurementsProvided": false,
+    "note": "提示された間取りを参照するための画像。実寸、通路幅、床高、精密な形状は未確認。ピクセルをメートルとして利用しない。"
+  },
+  "measurement": null,
+  "zones": [],
+  "portals": [],
+  "landmarks": [],
+  "alignment": null,
+  "notes": [
+    "建物全体の探索を意図しているが、現地実測と通行可能な区画の確認は未完了。空配列は探索範囲が狭いという決定ではない。",
+    "スタッフ席付近の既存の床の角などを位置合わせの基準候補にする。館内に案内カードは設置しない。",
+    "実測前は図鑑、作品登録、保存、診断を利用できる設計にする。本番の館内配置が成立したように見せない。",
+    "このファイルが未設定でもfacility.demo.jsonを自動的に読み込まない。デモはスタッフまたは開発者が明示選択する別モード。"
+  ]
+}

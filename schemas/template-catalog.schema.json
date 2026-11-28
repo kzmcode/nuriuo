@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ぬりうお 台紙カタログ v1",
+  "description": "proposalは未完成資産をnullとする。readyは必要資産と確認を揃えた状態。pathはrepository-root基準。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "catalogVersion",
+    "pathBase",
+    "coordinateOrigin",
+    "sourceSheet",
+    "printablePdf",
+    "templates"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "catalogVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pathBase": {
+      "const": "repository-root"
+    },
+    "coordinateOrigin": {
+      "const": "top-left"
+    },
+    "sourceSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "printablePdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "pageCount",
+        "paper",
+        "orientation"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "paper": {
+          "const": "A4"
+        },
+        "orientation": {
+          "const": "landscape"
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/template"
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "rect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "guidePoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "topLeft",
+        "topRight",
+        "bottomRight",
+        "bottomLeft"
+      ],
+      "properties": {
+        "topLeft": {
+          "$ref": "#/$defs/point"
+        },
+        "topRight": {
+          "$ref": "#/$defs/point"
+        },
+        "bottomRight": {
+          "$ref": "#/$defs/point"
+        },
+        "bottomLeft": {
+          "$ref": "#/$defs/point"
+        }
+      }
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateId",
+        "templateVersion",
+        "displayName",
+        "readiness",
+        "sourceCrop",
+        "printablePage",
+        "autoCaptureReady",
+        "canonicalSize",
+        "guidePoints",
+        "fishRegion",
+        "normalizedImage",
+        "mask",
+        "mesh",
+        "rig"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "pattern": "^F[0-9]{2}$"
+        },
+        "templateVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readiness": {
+          "enum": [
+            "proposal",
+            "ready"
+          ]
+        },
+        "sourceCrop": {
+          "$ref": "#/$defs/rect"
+        },
+        "printablePage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "autoCaptureReady": {
+          "type": "boolean"
+        },
+        "canonicalSize": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/size"
+            }
+          ]
+        },
+        "guidePoints": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/guidePoints"
+            }
+          ]
+        },
+        "fishRegion": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/rect"
+            }
+          ]
+        },
+        "normalizedImage": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/asset"
+            }
+          ]
+        },
+        "mask": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/asset"
+            }
+          ]
+        },
+        "mesh": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/asset"
+            }
+          ]
+        },
+        "rig": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/asset"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "readiness": {
+                "const": "proposal"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "canonicalSize": {
+                "type": "null"
+              },
+              "guidePoints": {
+                "type": "null"
+              },
+              "fishRegion": {
+                "type": "null"
+              },
+              "normalizedImage": {
+                "type": "null"
+              },
+              "mask": {
+                "type": "null"
+              },
+              "mesh": {
+                "type": "null"
+              },
+              "rig": {
+                "type": "null"
+              },
+              "autoCaptureReady": {
+                "const": false
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "canonicalSize": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "guidePoints": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "fishRegion": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "normalizedImage": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "mask": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "mesh": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "rig": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

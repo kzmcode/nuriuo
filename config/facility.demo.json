@@ -1,0 +1,93 @@
+{
+  "$schema": "../schemas/facility.schema.json",
+  "schemaVersion": 1,
+  "facilityId": "nuriuo-synthetic-math-demo",
+  "revision": 1,
+  "displayName": "ぬりうお 座標計算専用デモ（架空）",
+  "purpose": "synthetic-demo",
+  "status": "demo",
+  "coordinateSystem": {
+    "units": "m",
+    "handedness": "right",
+    "up": "+Y",
+    "planRight": "+X",
+    "planDown": "+Z"
+  },
+  "referencePlan": null,
+  "measurement": null,
+  "zones": [
+    {
+      "id": "demo-a",
+      "label": "デモA",
+      "polygonXZ": [
+        { "x": 0, "z": 0 },
+        { "x": 4, "z": 0 },
+        { "x": 4, "z": 4 },
+        { "x": 0, "z": 4 }
+      ],
+      "floorY": 0,
+      "swimHeightAboveFloor": { "min": 0.7, "max": 1.7 }
+    },
+    {
+      "id": "demo-b",
+      "label": "デモB",
+      "polygonXZ": [
+        { "x": 4, "z": 0 },
+        { "x": 8, "z": 0 },
+        { "x": 8, "z": 4 },
+        { "x": 4, "z": 4 }
+      ],
+      "floorY": 0,
+      "swimHeightAboveFloor": { "min": 0.7, "max": 1.7 }
+    }
+  ],
+  "portals": [
+    {
+      "id": "demo-opening-ab",
+      "label": "架空の接続口",
+      "zoneIds": ["demo-a", "demo-b"],
+      "startXZ": { "x": 4, "z": 1.3 },
+      "endXZ": { "x": 4, "z": 2.7 },
+      "passageY": { "min": 0, "max": 2.2 }
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "demo-landmark-a",
+      "label": "架空基準点A",
+      "zoneId": "demo-a",
+      "kind": "synthetic",
+      "position": { "x": 1, "y": 0, "z": 1 },
+      "description": "計算の入力として作った点。実際の児童館に対応する目印はない。"
+    },
+    {
+      "id": "demo-landmark-b",
+      "label": "架空基準点B",
+      "zoneId": "demo-a",
+      "kind": "synthetic",
+      "position": { "x": 3, "y": 0, "z": 1 },
+      "description": "Aから+Xへ2mの人工的な点。現地の測量値ではない。"
+    },
+    {
+      "id": "demo-landmark-c",
+      "label": "架空確認点C",
+      "zoneId": "demo-a",
+      "kind": "synthetic",
+      "position": { "x": 1, "y": 0, "z": 3 },
+      "description": "Aから+Zへ2mの人工的な確認点。回転・反転の計算確認に使う。"
+    }
+  ],
+  "alignment": {
+    "mode": "two-floor-landmarks-plus-gravity",
+    "primaryLandmarkIds": ["demo-landmark-a", "demo-landmark-b"],
+    "checkLandmarkIds": ["demo-landmark-c"],
+    "baselineDistanceMeters": 2,
+    "distanceSource": "synthetic"
+  },
+  "notes": [
+    "この全形状・寸法・高さは、座標計算とグラフ処理の確認用に人工的に作ったデータ。ユーザー提示の間取りを模したものではない。",
+    "実際の部屋名を付けず、本番の館内配置・現地ARの実証結果として使用しない。",
+    "明示的な診断デモモードからのみ読込可能とする。未設定・エラー時の本番フォールバックには使わない。",
+    "このデータを3D表示できても、実機での空間固定AR、ホーム画面PWA、館内全体の追跡が合格したことにはならない。"
+  ]
+}

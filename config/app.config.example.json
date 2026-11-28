@@ -1,0 +1,52 @@
+{
+  "$schema": "../schemas/app-config.schema.json",
+  "formatVersion": 1,
+  "status": "proposal",
+  "appId": "nuriuo",
+  "displayName": "ぬりうお",
+  "locale": "ja-JP",
+  "facilityConfigPath": "./facility.unconfigured.json",
+  "templateCatalogPath": "./template-catalog.proposal.json",
+  "demoMode": false,
+  "ar": {
+    "candidatePackage": "@8thwall/engine-binary",
+    "worldTrackingRequired": true,
+    "alignmentRequired": true,
+    "followCameraFallback": false,
+    "installedBuildingMarkers": false
+  },
+  "features": {
+    "viewing": true,
+    "exploration": true,
+    "fishInteraction": false,
+    "multiDeviceSync": false,
+    "remoteImageUpload": false
+  },
+  "storage": {
+    "backend": "indexeddb",
+    "dbName": "nuriuo",
+    "schemaVersion": 1,
+    "requestPersistenceWhenAvailable": true,
+    "automaticArtworkDeletion": false,
+    "backupFormatVersion": 1
+  },
+  "planning": {
+    "expectedMonthlyRegistrations": 20,
+    "proposedLoadTestArtworkCount": 1200,
+    "artworkRetentionLimit": null
+  },
+  "performanceProposals": {
+    "targetFps": 30,
+    "initialVisibleFishLimit": 20,
+    "textureLongEdgePx": 1024,
+    "thumbnailLongEdgePx": 256
+  },
+  "network": {
+    "facilityWifiAvailable": true,
+    "offlineColdStartRequired": null
+  },
+  "deployment": {
+    "provider": "unselected",
+    "basePath": null
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ぬりうお バックアップマニフェスト v1",
+  "description": "初期契約。Schema検証に加えhash、参照、重複path、分割巻整合、容量の実行時検証が必要。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "application",
+    "formatVersion",
+    "backupId",
+    "createdAt",
+    "sourceDatasetRevision",
+    "artworkCount",
+    "files",
+    "templateReferences"
+  ],
+  "properties": {
+    "application": {
+      "const": "nuriuo"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "backupId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "sourceDatasetRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "artworkCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/file"
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "const": "artworks.json"
+              },
+              "kind": {
+                "const": "artwork-records"
+              }
+            },
+            "required": [
+              "path",
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "const": "facility.json"
+              },
+              "kind": {
+                "const": "facility-config"
+              }
+            },
+            "required": [
+              "path",
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "not": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "const": "manifest.json"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "templateReferences": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/templateReference"
+      }
+    },
+    "volume": {
+      "$ref": "#/$defs/volume"
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "kind",
+        "byteLength",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "kind": {
+          "enum": [
+            "artwork-records",
+            "facility-config",
+            "image",
+            "template-definition",
+            "template-asset"
+          ]
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "artwork-records"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "const": "artworks.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "facility-config"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "const": "facility.json"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "pattern": "^blobs/[0-9a-f]{64}\\.(png|webp)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "template-definition"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "pattern": "^templates/[^/]+/[^/]+/manifest\\.json$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "template-asset"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "pattern": "^templates/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "templateReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateId",
+        "templateVersion",
+        "definitionSha256"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "pattern": "^F[0-9]{2}$"
+        },
+        "templateVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "definitionSha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "volume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groupId",
+        "index",
+        "total"
+      ],
+      "properties": {
+        "groupId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}
