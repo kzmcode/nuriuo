@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>【検証用】モーション許可の呼び出しタイミング</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; margin: 0; padding: 16px; line-height: 1.6; color: #1f2937; background: #f8fafc; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 24px 0 8px; }
+  .warn { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  button { font-size: 16px; padding: 10px 14px; margin: 4px 4px 4px 0; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; }
+  button.primary { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .case { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  .case p { margin: 4px 0; font-size: 14px; color: #475569; }
+  #status { font-weight: 700; margin: 12px 0; min-height: 1.6em; }
+  #ask { display: none; background: #ecfdf5; border: 2px solid #16a34a; border-radius: 8px; padding: 10px 12px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>【検証用】モーション許可の呼び出しタイミング</h1>
+<p class="warn">ぬりうお本体の機能ではありません。iOS Safari で <code>DeviceMotionEvent.requestPermission()</code> と <code>DeviceOrientationEvent.requestPermission()</code> の動きを確かめるためのページです。結果はこの端末の中（localStorage）にだけ保存し、外部へは送りません。</p>
+
+<h2>手順</h2>
+<ol>
+  <li>1つのケースごとに、<b>新しいタブ</b>でこのページを開く（許可の判断はタブの中で覚えられるため）。</li>
+  <li>開いた直後の「操作なしでの呼び出し」の結果が自動で記録される。</li>
+  <li>ケースのボタンを1つだけ押す。ダイアログが出たら「許可」を選ぶ。</li>
+  <li>終わったら、ダイアログが何回出たかを答える。</li>
+  <li>全ケースが終わったら「結果をコピー」で JSON をコピーする。</li>
+</ol>
+
+<div id="status"></div>
+<div id="ask">
+  <b>許可のダイアログは何回出ましたか？</b><br>
+  <button data-count="0">0回</button><button data-count="1">1回</button><button data-count="2">2回</button><button data-count="3+">3回以上</button>
+</div>
+
+<h2>ケース</h2>
+<div class="case"><button class="primary" data-case="A">A：タップ直後に2つ同時に呼ぶ</button><p>ぬりうおの修正後の方法。await をはさまず、2つを続けて呼び、Promise.all で待つ。</p></div>
+<div class="case"><button class="primary" data-case="B">B：カメラ取得を await した後に呼ぶ</button><p>修正前に起こりえた順番。背面カメラを getUserMedia で取得し（すぐ止める）、その後に呼ぶ。カメラの許可ダイアログも出る。</p></div>
+<div class="case"><button class="primary" data-case="C">C：1.5秒待った後に呼ぶ</button><p>エンジンの読み込みなど、時間のかかる await を想定。</p></div>
+<div class="case"><button class="primary" data-case="D">D：await Promise.resolve() の後に呼ぶ</button><p>マイクロタスクを1つはさむだけの場合。</p></div>
+<div class="case"><button class="primary" data-case="E">E：許可済みのタブで、操作なしで呼ぶ（3秒後）</button><p>A などで許可した<b>同じタブ</b>で押す。8th Wall エンジンが後から呼ぶ状況の再現。ユーザー操作の扱いが切れるよう、3秒後に呼ぶ。</p></div>
+<div class="case"><button class="primary" data-case="F">F：拒否済みのタブで、タップ直後にもう一度呼ぶ</button><p>どれかのケースで「許可しない」を選んだ<b>同じタブ</b>で押す。</p></div>
+
+<h2>結果</h2>
+<button id="copy">結果をコピー</button><button id="clear">結果を消す</button>
+<pre id="out"></pre>
+
+<script>
+(() => {
+  const KEY = 'nuriuo-check-motion-permission';
+  const tabId = Math.random().toString(36).slice(2, 8);
+  const $ = (s) => document.querySelector(s);
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+  const save = (rows) => localStorage.setItem(KEY, JSON.stringify(rows));
+  const render = () => { $('#out').textContent = JSON.stringify(load(), null, 2); };
+  const env = () => ({
+    userAgent: navigator.userAgent,
+    standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
+    secureContext: window.isSecureContext,
+  });
+  const record = (row) => { const rows = load(); rows.push({ at: new Date().toISOString(), tabId, ...row, env: env() }); save(rows); render(); return rows.length - 1; };
+  const update = (idx, patch) => { const rows = load(); Object.assign(rows[idx], patch); save(rows); render(); };
+
+  const apis = () => ({
+    motion: typeof window.DeviceMotionEvent?.requestPermission === 'function' ? window.DeviceMotionEvent : null,
+    orientation: typeof window.DeviceOrientationEvent?.requestPermission === 'function' ? window.DeviceOrientationEvent : null,
+  });
+  const settle = (p) => p.then((v) => ({ value: v }), (e) => ({ error: `${e?.name}: ${e?.message}` }));
+  // 2つを同期的に続けて呼ぶ（間に await を入れない）。
+  const callBoth = () => {
+    const a = apis();
+    const t0 = performance.now();
+    const m = a.motion ? settle(a.motion.requestPermission()) : Promise.resolve({ value: 'api-missing' });
+    const o = a.orientation ? settle(a.orientation.requestPermission()) : Promise.resolve({ value: 'api-missing' });
+    return Promise.all([m, o]).then(([motion, orientation]) => ({ motion, orientation, waitedMs: Math.round(performance.now() - t0) }));
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  let pending = null;
+  const ask = (idx) => { pending = idx; $('#ask').style.display = 'block'; $('#ask').scrollIntoView({ behavior: 'smooth' }); };
+  document.querySelectorAll('#ask button').forEach((b) => b.addEventListener('click', () => {
+    if (pending === null) return;
+    update(pending, { dialogsSeen: b.dataset.count });
+    pending = null;
+    $('#ask').style.display = 'none';
+    $('#status').textContent = '記録しました。次のケースは新しいタブで開いてください（E・F は同じタブで）。';
+  }));
+
+  const cases = {
+    A: async () => callBoth(),
+    B: async () => {
+      let camera;
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        s.getTracks().forEach((t) => t.stop());
+        camera = 'granted';
+      } catch (e) { camera = `${e?.name}: ${e?.message}`; }
+      return { camera, ...(await callBoth()) };
+    },
+    C: async () => { await sleep(1500); return callBoth(); },
+    D: async () => { await Promise.resolve(); return callBoth(); },
+    E: async () => { $('#status').textContent = '3秒後に呼びます。画面に触らずに待ってください…'; await sleep(3000); return callBoth(); },
+    F: async () => callBoth(),
+  };
+
+  document.querySelectorAll('[data-case]').forEach((b) => b.addEventListener('click', async () => {
+    const c = b.dataset.case;
+    $('#status').textContent = `ケース ${c} を実行中…`;
+    const result = await cases[c]();
+    const idx = record({ case: c, result });
+    $('#status').textContent = `ケース ${c}：motion=${JSON.stringify(result.motion)} orientation=${JSON.stringify(result.orientation)}`;
+    ask(idx);
+  }));
+
+  $('#copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(load(), null, 2)); $('#status').textContent = 'コピーしました。'; }
+    catch { $('#status').textContent = 'コピーできませんでした。下の結果を長押しで選んでください。'; }
+  });
+  $('#clear').addEventListener('click', () => { if (confirm('この端末に保存した検証結果を消しますか？')) { save([]); render(); } });
+
+  // 開いた直後（ユーザー操作なし）の呼び出し。許可の判断がタブや再読み込みをまたいで残るかを見る。
+  callBoth().then((result) => { record({ case: 'onload-no-gesture', result }); });
+  render();
+})();
+</script>
+</body>
+</html>

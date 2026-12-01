@@ -17,6 +17,9 @@ import type { XR8HitResult } from '../ar/xr8-loader';
 import { Aquarium, type AquariumStats } from '../aquarium/aquarium';
 import { ANCHORED_AREA_ID, PROVISIONAL_ANCHORED_SETTINGS, anchorAlignment, anchoredSpawnZone, anchoredZone, distanceOpacity, type AnchoredSettings } from '../aquarium/anchored';
 import { requestMotionPermissions } from '../ar/permissions';
+
+/** 実機検証専用。修正前の動き（アプリ側で許可を求めない）を再現する。通常の起動では false。 */
+const SKIP_MOTION_PERMISSION_FOR_CHECK = new URLSearchParams(location.search).get('check') === 'skip-motion-permission';
 import { beginBusy } from '../app/busy';
 import { resolveFacility, type ResolvedFacility } from '../app/facility';
 import { CameraBusyError, cameraCoordinator } from '../camera/coordinator';
@@ -109,7 +112,13 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
       }
     };
     document.addEventListener('visibilitychange', onVis);
+    // 検証用の観測: 8th Wall エンジンが自前の英語の許可画面（配布物 xr.js の .prompt-box-8w）を出したら記録する。
+    const enginePrompt = new MutationObserver(() => {
+      if (document.querySelector('.prompt-box-8w')) addLog('engine-motion-prompt-shown');
+    });
+    enginePrompt.observe(document.body, { childList: true });
     return () => {
+      enginePrompt.disconnect();
       unsub();
       clearInterval(tick);
       document.removeEventListener('visibilitychange', onVis);
@@ -153,7 +162,8 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
 
   const start = async () => {
     // タップ直後（await の前）に動きセンサーの許可を求める。iOS はユーザー操作の直後でないと許可画面を出さない。
-    const motion = requestMotionPermissions();
+    // 検証用: URL に ?check=skip-motion-permission があれば修正前の動き（エンジン任せ）を再現する。
+    const motion = SKIP_MOTION_PERMISSION_FOR_CHECK ? Promise.resolve('skipped-for-check' as const) : requestMotionPermissions();
     setMessage(null);
     const canvas = canvasRef.current!;
     const motionResult = await motion;
@@ -496,6 +506,7 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
       {running && snap.phase === 'recovering' && <div className="ar-banner">まわりをゆっくりうつしてね</div>}
       {running && snap.phase === 'aligning' && childMode && <div className="ar-banner">スタッフといっしょに、はじめのばしょにもどろう</div>}
       {message && <div className="ar-message">{message}</div>}
+      {SKIP_MOTION_PERMISSION_FOR_CHECK && <div className="ar-message">検証モード：アプリ側のモーション許可を省いています（?check=skip-motion-permission）</div>}
       {running && aqStats && aqStats.logicalFish === 0 && (
         <div className="ar-message">
           {aqStats.storedArtworks === 0

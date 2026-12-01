@@ -60,6 +60,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (url.pathname.startsWith(new URL('./checks/', scope).pathname)) {
+    // 実機検証用の単独ページ（public/checks/）。アプリのHTMLに差し替えず、キャッシュもしない。
+    return;
+  }
+
   if (req.mode === 'navigate') {
     // HTML は常にこの SW と同じビルドのものを返し、旧HTMLと新JSの混在を避ける。
     event.respondWith(
