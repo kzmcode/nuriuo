@@ -169,7 +169,9 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
     const motionResult = await motion;
     addLog('motion-permission', { result: motionResult });
     if (motionResult === 'denied' || motionResult === 'error') {
-      setMessage('うごきセンサーがつかえないよ。スタッフをよぼう（設定 → アプリ → Safari →「モーションと画面の向きのアクセス」をオンにして、ページを開き直してください）');
+      // iOS 27.2.1 の設定アプリに該当のスイッチはない。拒否の記録はタブごとで、新しいタブでは未決定に戻ることを実機で確認した。
+      // ホーム画面から起動した場合（PWA）にアプリの再起動で戻るかは未確認。
+      setMessage('うごきセンサーがつかえないよ。スタッフをよぼう（このタブを閉じて新しいタブでページを開き直し、「AR をはじめる」のあとの確認で「許可」を選んでください。ホーム画面から起動している場合は、アプリを完全に終了してから開き直してください）');
       return;
     }
     try {
