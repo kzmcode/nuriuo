@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { ArtworkRecord } from '../../contracts/model';
 import type { FishSwimState } from '../aquarium/swim';
 import type { RegistrableTemplate } from '../templates/templates';
+import { Sparkles } from './sparkles';
 
 export interface FishVisual {
   readonly artwork: ArtworkRecord;
@@ -56,6 +57,9 @@ export class FishRenderer {
   private readonly entries = new Map<string, Entry>();
   private disposed = false;
   private glowTexture: THREE.Texture | null | undefined;
+  /** キラキラと軌跡の粒（ブラウザ以外では null）。 */
+  private sparkles: Sparkles | null | undefined;
+  private readonly tmpTail = new THREE.Vector3();
 
   constructor(
     private readonly root: THREE.Object3D,
@@ -140,7 +144,7 @@ export class FishRenderer {
         const size = e.length * GLOW.sizeRatio * (0.9 + 0.2 * pulse);
         e.glow.scale.set(size, size, 1);
         e.glow.position.set(s.position.x, s.position.y, s.position.z);
-        e.glow.material.opacity = opacity * (0.45 + 0.4 * pulse);
+        e.glow.material.opacity = opacity * (0.25 + 0.3 * pulse);
       }
       if (e.texture) shown++;
       e.mesh.material.opacity = opacity;
@@ -159,7 +163,14 @@ export class FishRenderer {
         arr[i + 2] = amp * k * k * Math.sin(w * timeSeconds + e.phase - t * 2.5);
       }
       pos.needsUpdate = true;
+      if (e.texture) {
+        // 尾のあたり（ローカル +X 側）から軌跡、体のまわりにキラキラ
+        if (this.sparkles === undefined) this.sparkles = Sparkles.create(this.root);
+        const tail = this.tmpTail.set(e.length * 0.45, 0, 0).applyEuler(e.mesh.rotation).add(e.mesh.position);
+        this.sparkles?.emit(id, timeSeconds, e.mesh.position, tail, e.length * 0.6, opacity);
+      }
     }
+    this.sparkles?.update(timeSeconds);
     this.shownCount = shown;
   }
 
@@ -197,6 +208,7 @@ export class FishRenderer {
   }
 
   private release(id: string, e: Entry) {
+    this.sparkles?.forget(id);
     if (e.glow) {
       this.root.remove(e.glow);
       e.glow.material.dispose();
@@ -214,6 +226,8 @@ export class FishRenderer {
     for (const [id, e] of [...this.entries]) this.release(id, e);
     this.glowTexture?.dispose();
     this.glowTexture = null;
+    this.sparkles?.dispose();
+    this.sparkles = null;
   }
 }
 
