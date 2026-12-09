@@ -118,6 +118,11 @@ tr.res-未達 td:first-child, tr.res-不合格 td:first-child { color: var(--ng)
 .ar-screen { position: fixed; inset: 0; background: #000; color: #fff; overflow: hidden; }
 .ar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ar-tap-layer { position: absolute; inset: 0; }
+/* いちばん近い魚が画面の外にいるとき、その方向を指す矢印（ArScreen が位置と向きを毎フレーム書きかえる）。 */
+.fish-pointer { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; }
+.fish-pointer-arrow { position: absolute; inset: 0; display: grid; place-items: center; font-size: 44px; color: #7fe9ff; text-shadow: 0 0 10px #7fe9ff, 0 0 3px #000; transform: rotate(var(--angle, 0rad)) translateX(22px); animation: fish-pointer-pulse 1.2s ease-in-out infinite; }
+.fish-pointer-label { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; }
+@keyframes fish-pointer-pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 .ar-banner { position: absolute; top: calc(env(safe-area-inset-top) + .5rem); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .6); padding: .4rem 1rem; border-radius: 12px; font-size: 1.1rem; }
 .ar-banner.demo { background: rgba(106, 27, 154, .85); top: calc(env(safe-area-inset-top) + 3rem); font-size: .9rem; }
 .ar-message { position: absolute; top: 40%; left: 1rem; right: 1rem; text-align: center; background: rgba(0, 0, 0, .7); padding: .8rem; border-radius: 12px; }

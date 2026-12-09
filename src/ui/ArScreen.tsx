@@ -60,6 +60,7 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
   const swimOn = useRef(true);
   const lastTracking = useRef<string | null>(null);
   const camera = useRef<THREE.Camera | null>(null);
+  const fishPointer = useRef<HTMLDivElement>(null);
   const areaModeRef = useRef<AreaMode>('anchored');
   const anchoredSettings = useRef<AnchoredSettings>(PROVISIONAL_ANCHORED_SETTINGS);
   const anchorRevision = useRef(0);
@@ -295,8 +296,40 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
         const camLocal = sc.buildingRoot.worldToLocal(camera.current.getWorldPosition(new THREE.Vector3()));
         const cs = anchoredSettings.current;
         aq.render((now - t0.current) / 1000, swimOn.current, (p) => distanceOpacity(p, camLocal, cs));
-      }
+        pointToFish(aq.nearestShown(camLocal), sc.buildingRoot, camera.current);
+      } else pointToFish(null, null, null);
     }
+  };
+
+  /**
+   * いちばん近い魚が画面の外にいるとき、画面のふちに その方向を指す矢印を出す（探しやすくするため）。
+   * 毎フレーム呼ぶので React の再描画を使わず、要素のスタイルを直接書きかえる。
+   */
+  const pointToFish = (fishLocal: THREE.Vector3 | null, root: THREE.Object3D | null, cam: THREE.Camera | null) => {
+    const el = fishPointer.current;
+    if (!el) return;
+    if (!fishLocal || !root || !cam) {
+      el.style.display = 'none';
+      return;
+    }
+    const world = root.localToWorld(fishLocal);
+    const inCam = world.clone().applyMatrix4(cam.matrixWorldInverse); // カメラ座標（前方が -Z）
+    const ndc = world.clone().project(cam);
+    const onScreen = inCam.z < 0 && Math.abs(ndc.x) < 0.85 && Math.abs(ndc.y) < 0.85;
+    if (onScreen) {
+      el.style.display = 'none';
+      return;
+    }
+    // 画面上の向き（右が +x、上が +y）。真後ろで横成分がほぼない場合は下（ふり返る）を指す。
+    let dx = inCam.x;
+    let dy = inCam.y;
+    if (Math.hypot(dx, dy) < 1e-3) dy = -1;
+    const a = Math.atan2(dy, dx);
+    const rx = 40, ry = 38; // 画面中心からの位置 [%]
+    el.style.display = 'block';
+    el.style.left = `${50 + Math.cos(a) * rx}%`;
+    el.style.top = `${50 - Math.sin(a) * ry}%`;
+    el.style.setProperty('--angle', `${-a}rad`);
   };
 
   /**
@@ -360,6 +393,7 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
     aquarium.current = null;
     anchorCenter.current = null;
     camera.current = null;
+    if (fishPointer.current) fishPointer.current.style.display = 'none';
     if (scene.current) {
       scene.current.scene.remove(scene.current.buildingRoot, scene.current.world);
       disposeObject(scene.current.buildingRoot);
@@ -504,6 +538,10 @@ export function ArScreen({ ctx }: { ctx: AppCtx }) {
     <div className="ar-screen">
       <canvas ref={canvasRef} className="ar-canvas" />
       <div className="ar-tap-layer" onPointerUp={onTap} />
+      <div ref={fishPointer} className="fish-pointer" style={{ display: 'none' }} aria-hidden>
+        <span className="fish-pointer-arrow">➤</span>
+        <span className="fish-pointer-label">🐟</span>
+      </div>
       {isDemo && <div className="ar-banner demo">架空デモ施設：現地の位置合わせではありません</div>}
       {running && snap.phase === 'recovering' && <div className="ar-banner">まわりをゆっくりうつしてね</div>}
       {running && snap.phase === 'aligning' && childMode && <div className="ar-banner">スタッフといっしょに、はじめのばしょにもどろう</div>}

@@ -85,6 +85,11 @@ export class Aquarium {
     this.renderer.update(this.states, timeSeconds, animateTail, opacityOf);
   }
 
+  /** 表示中で point（館内座標）に最も近い魚の位置（館内座標）。探す手がかりの矢印に使う。 */
+  nearestShown(point: THREE.Vector3): THREE.Vector3 | null {
+    return this.renderer.nearestShown(point);
+  }
+
   get shownCount(): number {
     return this.renderer.shownCount;
   }

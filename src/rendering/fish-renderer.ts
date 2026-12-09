@@ -19,6 +19,28 @@ export const PROVISIONAL_FISH_LENGTH_METERS = 0.45;
 const SEG_X = 16;
 const SEG_Y = 4;
 
+/** 魚の後ろに出す光の輪（探しやすくするため）。大きさは魚の長さに対する倍率。暫定値。 */
+export const GLOW = { sizeRatio: 2.4, pulseSeconds: 1.4, color: 0x7fe9ff } as const;
+
+/** 光の輪のテクスチャ（中心が明るい放射状のぼかし）。全魚で1枚を共有する。 */
+function makeGlowTexture(): THREE.Texture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,.75)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,.22)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 interface Entry {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   base: Float32Array;
@@ -27,11 +49,13 @@ interface Entry {
   phase: number;
   rig: RegistrableTemplate['rig'] | null;
   length: number;
+  glow: THREE.Sprite | null;
 }
 
 export class FishRenderer {
   private readonly entries = new Map<string, Entry>();
   private disposed = false;
+  private glowTexture: THREE.Texture | null | undefined;
 
   constructor(
     private readonly root: THREE.Object3D,
@@ -64,6 +88,7 @@ export class FishRenderer {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.name = `fish:${v.artwork.artworkId}`;
       this.root.add(mesh);
+      const glow = this.makeGlow(length);
       const entry: Entry = {
         mesh,
         base: Float32Array.from(geo.attributes.position!.array as ArrayLike<number>),
@@ -72,6 +97,7 @@ export class FishRenderer {
         phase: (v.artwork.displayNumber * 1.37) % (Math.PI * 2),
         rig: v.template?.rig ?? null,
         length,
+        glow,
       };
       this.entries.set(v.artwork.artworkId, entry);
       this.loadBitmap(v.artwork)
@@ -106,7 +132,16 @@ export class FishRenderer {
       if (!s) continue;
       const opacity = opacityOf ? opacityOf(s.position) : 1;
       e.mesh.visible = opacity > 0.01;
+      if (e.glow) e.glow.visible = e.mesh.visible && !!e.texture;
       if (!e.mesh.visible) continue;
+      if (e.glow) {
+        // ゆっくり脈打つ光。距離で薄くなる魚と一緒に薄くする。
+        const pulse = 0.5 + 0.5 * Math.sin((2 * Math.PI * timeSeconds) / GLOW.pulseSeconds + e.phase);
+        const size = e.length * GLOW.sizeRatio * (0.9 + 0.2 * pulse);
+        e.glow.scale.set(size, size, 1);
+        e.glow.position.set(s.position.x, s.position.y, s.position.z);
+        e.glow.material.opacity = opacity * (0.45 + 0.4 * pulse);
+      }
       if (e.texture) shown++;
       e.mesh.material.opacity = opacity;
       e.mesh.position.set(s.position.x, s.position.y, s.position.z);
@@ -128,7 +163,44 @@ export class FishRenderer {
     this.shownCount = shown;
   }
 
+  /** 表示中の魚のうち、point（root の座標）に最も近い魚の root 座標。なければ null。 */
+  nearestShown(point: THREE.Vector3): THREE.Vector3 | null {
+    let best: THREE.Vector3 | null = null;
+    let bestD = Infinity;
+    for (const e of this.entries.values()) {
+      if (!e.mesh.visible || !e.texture) continue;
+      const d = e.mesh.position.distanceToSquared(point);
+      if (d < bestD) {
+        bestD = d;
+        best = e.mesh.position;
+      }
+    }
+    return best ? best.clone() : null;
+  }
+
+  private makeGlow(length: number): THREE.Sprite | null {
+    if (this.glowTexture === undefined) this.glowTexture = makeGlowTexture();
+    if (!this.glowTexture) return null;
+    const mat = new THREE.SpriteMaterial({
+      map: this.glowTexture,
+      color: GLOW.color,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(length * GLOW.sizeRatio, length * GLOW.sizeRatio, 1);
+    sp.renderOrder = -1; // 魚より先に描き、魚の後ろで光らせる
+    sp.visible = false;
+    this.root.add(sp);
+    return sp;
+  }
+
   private release(id: string, e: Entry) {
+    if (e.glow) {
+      this.root.remove(e.glow);
+      e.glow.material.dispose();
+    }
     this.root.remove(e.mesh);
     e.mesh.geometry.dispose();
     e.mesh.material.dispose();
@@ -140,6 +212,8 @@ export class FishRenderer {
   dispose() {
     this.disposed = true;
     for (const [id, e] of [...this.entries]) this.release(id, e);
+    this.glowTexture?.dispose();
+    this.glowTexture = null;
   }
 }
 
