@@ -20,7 +20,7 @@ export const SPARKLE = {
   aroundLifeSeconds: 0.6,
 } as const;
 
-/** とがった星形と中心の光。星がきらっと光る形。 */
+/** とがった星形だけ（丸い光は入れない）。星がきらっと光る形。 */
 function makeSparkleTexture(): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
   const n = 64;
@@ -29,12 +29,6 @@ function makeSparkleTexture(): THREE.Texture | null {
   const g = c.getContext('2d');
   if (!g) return null;
   const h = n / 2;
-  const core = g.createRadialGradient(h, h, 0, h, h, h * 0.5);
-  core.addColorStop(0, 'rgba(255,255,255,1)');
-  core.addColorStop(0.4, 'rgba(255,255,255,.6)');
-  core.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = core;
-  g.fillRect(0, 0, n, n);
   // とがった星形（4本の長い光芒 ＋ 斜めの短い光芒）。夜空の星がきらっと光る形。
   const star = (len: number, width: number, rot: number, alpha: number) => {
     g.save();
