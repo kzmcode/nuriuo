@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyHomography, checkQuad, homographyFromQuads, type Quad } from '../src/capture/homography';
 import { applyMask, createImage, downscale, warpRegion, type RGBAImage } from '../src/capture/image-ops';
-import { DEV_OVAL_TEMPLATE, rasterizeMask, templateChoices } from '../src/templates/templates';
+import { DEV_OVAL_TEMPLATE, F01_TEMPLATE, definitionJson, parseTemplateDefinition, rasterizeMask, templateChoices } from '../src/templates/templates';
 
 const T = DEV_OVAL_TEMPLATE;
 const px = (img: RGBAImage, x: number, y: number) => Array.from(img.data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4));
@@ -97,13 +97,41 @@ describe('四点補正と輪郭マスク', () => {
     expect(downscale(img, 1000)).toBe(img); // 拡大しない
   });
 
-  it('提案段階の台紙F01〜F04は登録できず、不足資産を示す。開発用台紙は明示時だけ出る', () => {
+  it('試作台紙F01は登録できる。F02〜F04は提案段階のまま登録できず不足資産を示す。開発用台紙は明示時だけ出る', () => {
     const normal = templateChoices(false);
     expect(normal.map((c) => (c.kind === 'not-ready' ? c.entry.templateId : c.template.templateId))).toEqual(['F01', 'F02', 'F03', 'F04']);
-    expect(normal.every((c) => c.kind === 'not-ready')).toBe(true);
-    const f01 = normal[0]!;
-    if (f01.kind === 'not-ready') expect(f01.missing).toEqual(expect.arrayContaining(['mask', 'mesh', 'rig']));
+    expect(normal[0]).toMatchObject({ kind: 'registrable', template: { templateId: 'F01', templateVersion: '0.1', readiness: 'trial' } });
+    expect(normal.slice(1).every((c) => c.kind === 'not-ready')).toBe(true);
+    const f02 = normal[1]!;
+    if (f02.kind === 'not-ready') expect(f02.missing).toEqual(expect.arrayContaining(['mask', 'mesh', 'rig']));
+    expect(normal.some((c) => c.kind === 'registrable' && c.template.templateId === 'DEV-OVAL')).toBe(false);
     expect(templateChoices(true).some((c) => c.kind === 'registrable' && c.template.templateId === 'DEV-OVAL')).toBe(true);
+  });
+
+  it('多角形マスク：内側は不透明、外側は透明、縁は中間値。台紙定義として保存・復元できる', () => {
+    const square = { ...DEV_OVAL_TEMPLATE, mask: { kind: 'polygon-v1' as const, polygon: [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]] as [number, number][] } };
+    const m = rasterizeMask(square, 8, 8);
+    expect(m[4 * 8 + 4]).toBe(255);
+    expect(m[0]).toBe(0);
+    expect(m[7 * 8 + 7]).toBe(0);
+    const edge = rasterizeMask(square, 10, 10)[5 * 10 + 2]!; // x=2..3 に縁（0.25*10=2.5）
+    expect(edge).toBeGreaterThan(100);
+    expect(edge).toBeLessThan(155);
+    expect(parseTemplateDefinition(definitionJson(F01_TEMPLATE))?.mask.kind).toBe('polygon-v1');
+  });
+
+  it('F01のマスク：体の中心とひれは魚、四すみは透明。面積は魚らしい範囲', () => {
+    const { width, height } = F01_TEMPLATE.fishRegion;
+    const w = Math.round(width / 4), h = Math.round(height / 4);
+    const m = rasterizeMask(F01_TEMPLATE, w, h);
+    const at = (u: number, v: number) => m[Math.floor(v * h) * w + Math.floor(u * w)]!;
+    expect(at(0.55, 0.5)).toBe(255); // 体
+    expect(at(0.08, 0.5)).toBe(255); // 尾びれ（左）
+    for (const [u, v] of [[0.01, 0.01], [0.99, 0.01], [0.01, 0.99], [0.99, 0.99]] as const) expect(at(u, v)).toBe(0);
+    const area = m.reduce((a, x) => a + x / 255, 0) / (w * h);
+    expect(area).toBeGreaterThan(0.45);
+    expect(area).toBeLessThan(0.8);
+    expect(F01_TEMPLATE.rig.tailSide).toBe('left');
   });
 });
 

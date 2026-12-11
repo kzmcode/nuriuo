@@ -158,7 +158,8 @@ export class FishRenderer {
       const w = (2 * Math.PI) / (e.rig?.periodSeconds ?? 1.6);
       for (let i = 0; i < arr.length; i += 3) {
         const x = e.base[i]!;
-        const t = x / e.length + 0.5; // 0=頭側, 1=尾側
+        // 0=頭側, 1=尾側。尾が画像の左にある台紙（tailSide=left）は、メッシュのローカル -X が尾。
+        const t = e.rig?.tailSide === 'left' ? 0.5 - x / e.length : x / e.length + 0.5;
         const k = Math.max(0, t - 0.35) / 0.65;
         arr[i + 2] = amp * k * k * Math.sin(w * timeSeconds + e.phase - t * 2.5);
       }
@@ -166,7 +167,8 @@ export class FishRenderer {
       if (e.texture) {
         // 尾のあたり（ローカル +X 側）から軌跡、体のまわりにキラキラ
         if (this.sparkles === undefined) this.sparkles = Sparkles.create(this.root);
-        const tail = this.tmpTail.set(e.length * 0.45, 0, 0).applyEuler(e.mesh.rotation).add(e.mesh.position);
+        const tailX = e.rig?.tailSide === 'left' ? -0.45 : 0.45;
+        const tail = this.tmpTail.set(e.length * tailX, 0, 0).applyEuler(e.mesh.rotation).add(e.mesh.position);
         this.sparkles?.emit(id, timeSeconds, e.mesh.position, tail, e.length * 0.6, opacity);
       }
     }
